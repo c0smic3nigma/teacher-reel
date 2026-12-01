@@ -1,9 +1,9 @@
-"""Teacher-to-Reel website (Gradio). Runs on Hugging Face Spaces, or locally with `python app.py`."""
+"""Teacher-to-Reel website (Gradio). Run it with `python app.py`, then open http://127.0.0.1:7860."""
 
 import html
 import json
 import os
-import tempfile
+import shutil
 from pathlib import Path
 
 import gradio as gr
@@ -11,7 +11,7 @@ import gradio as gr
 from teacher_reel.config import load_settings
 from teacher_reel.llm import ClaudeLLM
 from teacher_reel.models import FaithCheck, Script, SourceText, TopicInfo
-from teacher_reel.pipeline import Result, apply_correction, gather_sources, make_script
+from teacher_reel.pipeline import Result, apply_correction, gather_sources, make_script, slugify
 from teacher_reel.transcribe import transcribe
 
 SETTINGS = load_settings()
@@ -139,18 +139,44 @@ def correct(state, say, typed, progress=gr.Progress()):
     return review_html(result), _to_state(result), None, ""
 
 
-def approve(state):
+def make_video(state, progress=gr.Progress()):
+    """Approved script -> reel video(s), saved in the project's out/ folder."""
     if not state:
         raise gr.Error("Make the script first.")
-    t = state["script"]["topic"]
-    name = "".join(c if c.isalnum() else "-" for c in t["subtopic"].lower()).strip("-")[:50] or "script"
-    path = Path(tempfile.mkdtemp()) / f"{name}.json"
-    path.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
-    msg = (
-        "### ✓ Script approved\nMaking the video from the script is the next step we're building. "
-        "For now, download the approved script below."
-    )
-    return gr.update(value=str(path), visible=True), msg
+    from teacher_reel.reel import make_reel
+
+    r = _from_state(state)
+    llm = _llm()
+    if not SETTINGS.elevenlabs_api_key:
+        raise gr.Error("The ElevenLabs key is missing from the .env file.")
+    out_dir = Path("out") / slugify(r.script.topic.subtopic)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "approved_script.json").write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    steps = []
+
+    def log(msg):
+        steps.append(msg)
+        progress(min(0.9, 0.1 + 0.15 * len(steps)), desc=msg)
+        print(msg, flush=True)
+
+    try:
+        results = make_reel(r.script, out_dir, llm, SETTINGS, log=log)
+    except Exception as exc:
+        raise gr.Error(f"Could not make the reel: {exc}")
+
+    files = []
+    for i, res in enumerate(results, 1):
+        final = out_dir / (f"reel_part{i}.mp4" if len(results) > 1 else "reel.mp4")
+        shutil.copyfile(res.video, final)
+        files.append(str(final.resolve()))
+    notes = [p for res in results for p in res.problems]
+    msg = f"### ✓ Your reel is ready\nSaved in `{out_dir.resolve()}`."
+    if len(results) > 1:
+        msg += f" This topic was split into {len(results)} reels; all are in the download box."
+    if notes:
+        msg += "\n\n**Worth a look:** " + " · ".join(notes)
+    return gr.update(value=files[0], visible=True), gr.update(value=files, visible=True), msg
 
 
 # ---------- page ----------
@@ -238,17 +264,19 @@ def build() -> gr.Blocks:
         review = gr.HTML('<p style="color:#B3A99F">Your script will appear here, with each line in your language too.</p>')
 
         with gr.Group(visible=False) as after:
-            approve_btn = gr.Button("Looks right ✓", variant="primary", elem_classes="tr-big")
+            approve_btn = gr.Button("Looks right ✓ Make my reel", variant="primary", elem_classes="tr-big")
             with gr.Accordion("Correct something · कुछ बदलना है?", open=False):
                 fix_say = gr.Audio(sources=["microphone", "upload"], type="filepath", label="Say what to change · बताइए क्या बदलना है")
                 fix_typed = gr.Textbox(lines=2, label="Or type it", placeholder="e.g. line 3 mein …")
                 fix_btn = gr.Button("Update the script")
-            done_msg = gr.Markdown()
-            download = gr.File(label="Approved script", visible=False)
+        gr.HTML('<div class="tr-step">STEP 4 · YOUR REEL</div>')
+        done_msg = gr.Markdown("Approve the script and your reel appears here. It takes a few minutes.")
+        video = gr.Video(label="Your reel", visible=False, height=640)
+        download = gr.File(label="Download", visible=False, file_count="multiple")
 
         make_btn.click(make, [audio, notes, photos, typed, subject, chapter, subtopic, importance], [review, state, after])
         fix_btn.click(correct, [state, fix_say, fix_typed], [review, state, fix_say, fix_typed])
-        approve_btn.click(approve, [state], [download, done_msg])
+        approve_btn.click(make_video, [state], [video, download, done_msg])
     return demo
 
 

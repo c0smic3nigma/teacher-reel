@@ -1,10 +1,12 @@
 # Teacher-to-Reel
 
-**Website:** hosted on Render (free plan, see `render.yaml`). Every push to `main` on GitHub publishes it automatically. To run it on your own computer: `pip install -r requirements.txt gradio` then `python app.py`.
+**Website:** run `python app.py` and open http://127.0.0.1:7860. (It can also be hosted on Render; see `render.yaml`.)
 
 Turns a teacher's own explanation (voice in any language, notes, or a whiteboard photo) into a short English script for a faceless JEE reel. The script keeps the teacher's points, examples, tricks and order, and never adds its own.
 
-This is **step 1** of the prototype: teacher's material in, checked script out. Turning the script into a video (Manim, the ElevenLabs voice, captions) comes next.
+It has two steps:
+1. **Script:** teacher's material in, checked English script out.
+2. **Reel:** approved script in, finished 1080×1920 MP4 out (Anass voice, Manim animation, burned-in captions).
 
 ## How it works
 
@@ -18,11 +20,21 @@ This is **step 1** of the prototype: teacher's material in, checked script out. 
 
 Things the writer notices but must not change (a possible mistake, a term students may not have learned yet) are listed as notes for the teacher.
 
+## Making the reel
+
+1. **Voice.** ElevenLabs reads each reel's lines in the Anass voice and returns when every character is spoken, so each line's start and end time is known. If a reel runs over 45 s it is sped up, by at most 1.12×.
+2. **Drawings.** Claude writes the Manim drawing for each line (`teacher_reel/prompts.py`, VISUALS_SYSTEM): colours tied to meaning, correct physics and chemistry, nothing the line doesn't say, and no LaTeX.
+3. **Safety check.** Each drawing is checked before it runs: no imports, file access or LaTeX. Problems go back to Claude to fix.
+4. **Fixed template.** `teacher_reel/reel_template.py` draws what must always be right: black background, header, gold card and "★ MUST-KNOW FOR JEE" badge for important topics, and captions timed to the voice with keywords coloured to match the drawings.
+5. **Render.** Manim renders the scene with the voice. If a drawing crashes or runs too long, the reel still finishes, Claude fixes that line, and it renders once more. Videos are saved in `out/<topic>/reel.mp4`, with `reel_scene.py` kept so you can tweak and re-render by hand.
+
+Needs Manim and FFmpeg installed. Install the Inter font for the exact look; without it Manim uses a default font.
+
 ## Setup
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env   # then add ANTHROPIC_API_KEY and ELEVENLABS_API_KEY
+copy .env.example .env   (Mac/Linux: cp .env.example .env)   # then add ANTHROPIC_API_KEY and ELEVENLABS_API_KEY
 ```
 
 ## Use

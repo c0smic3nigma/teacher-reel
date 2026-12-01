@@ -18,6 +18,7 @@ class Settings:
     elevenlabs_api_key: str
     claude_model: str
     stt_model: str
+    tts_model: str = "eleven_v4"
 
     # Reel length rules from the style guide.
     target_min_seconds: int = 30
@@ -32,4 +33,5 @@ def load_settings() -> Settings:
         elevenlabs_api_key=os.getenv("ELEVENLABS_API_KEY", ""),
         claude_model=os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5"),
         stt_model=os.getenv("ELEVENLABS_STT_MODEL", "scribe_v1"),
+        tts_model=os.getenv("ELEVENLABS_TTS_MODEL", "eleven_v4"),
     )

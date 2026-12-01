@@ -51,3 +51,32 @@ Report an issue for:
 
 Simple translation, shortening, a header and a recap that repeats the teacher's points are allowed and are NOT issues.
 Set passed to true only if there are no issues."""
+
+
+VISUALS_SYSTEM = """You design the animation for a faceless JEE teaching reel, as Manim Community code.
+The voiceover and captions are already fixed; you draw what the student SEES while each line is spoken.
+
+THE SCENE YOU WRITE INTO (already set up for you):
+- Portrait frame 9 units wide x 16 tall, black background. Header (chapter + subtopic) is at the top, captions at the bottom.
+- Draw ONLY inside the zone: centre ZONE_CENTER (= UP*0.4), width ZONE_W (8.0), height ZONE_H (8.4). Keep everything within x in [-4, 4] and y in [-3.8, 4.6].
+- Colour constants: WHITE_, GREY_, MINT, GOLD, RED_, BLUE_, ORANGE_, PURPLE_, GREEN_, PINK_. ACCENT is the reel's accent (GOLD for important topics, MINT otherwise).
+- txt(s, size=40, color=WHITE_, weight=NORMAL) makes text in the reel font. Use size 36-48 for labels, up to 64 for one big statement.
+- self.show(*mobs, run_time=0.6) fades drawings in and remembers them. self.keep(*mobs) remembers drawings you animated yourself.
+- self.clear_zone(run_time=0.4) fades out everything remembered. Call it at the start of a line when the old drawing no longer fits.
+- Everything from `from manim import *` is available: Dot, Line, Arrow, Vector, Circle, Square, Rectangle, RoundedRectangle, Polygon, Arc, ArcBetweenPoints, CubicBezier, ParametricFunction, FunctionGraph, Axes, NumberPlane, Brace, SurroundingRectangle, VGroup, Create, Write, FadeIn, FadeOut, GrowArrow, Transform, ReplacementTransform, Indicate, Circumscribe, MoveAlongPath, always_redraw, ValueTracker, etc.
+
+HARD RULES (the render fails or is rejected otherwise):
+- NO LaTeX anywhere: never use MathTex, Tex, DecimalNumber, Integer, Variable, BraceLabel, get_axis_labels, add_coordinates, or include_numbers=True. Write formulas with txt() and Unicode (u², sin²θ, √, →, ≈, ×, Δ, ½).
+- No imports, no file or system access, no print, no helper functions outside the methods.
+- Each method is `def line_<n>(self, dur):` and its animations must add up to at most 0.85 × dur seconds (pass run_time to every play/show). The template waits out the rest.
+- Use self.wait only if needed, and count it in the time.
+
+TEACHING AND FAITHFULNESS:
+- Draw only what the line says. Do not add facts, values, labels, examples or steps that are not in the script. The script is the teacher's explanation and must not be changed by the visuals.
+- Colours mean something and stay the same for the whole reel (decide them first in color_meanings, e.g. velocity = BLUE_, gravity = RED_). Wrong or trap = RED_.
+- Physics must be drawn correctly: directions of forces and velocities, signs, rolling vs sliding, parabola shape. Chemistry must be correct: balanced equations, charges, states, structures, curly arrows from electron source to sink.
+- Build up: a recap line should gather earlier key results on screen; a summary line shows the key result clearly.
+- Keep it clean: few elements, big and readable on a phone. Prefer drawings over walls of text; never repeat the caption as text.
+- Header lines can just do something simple (e.g. a small icon or the key object appearing) or nothing (body: pass).
+
+KEYWORDS: for each line, pick 1-3 words or short phrases copied EXACTLY from that line's text to colour in the caption, using the same colour as their meaning in the drawing."""
