@@ -97,3 +97,11 @@ def test_teacher_correction_becomes_a_source():
     r2 = apply_correction(r, "line 3 mein 'zero' ke saath 'bilkul' bolo", llm, SETTINGS)
     assert r2.sources[-1].label == "teacher correction"
     assert "teacher_correction" in llm.calls[3][1]
+
+
+def test_json_fallback_from_text():
+    from teacher_reel.llm import _json_from_text
+
+    assert _json_from_text('Here:\n```json\n{"language": "Hindi"}\n```') == {"language": "Hindi"}
+    assert _json_from_text('{"a": 1}') == {"a": 1}
+    assert _json_from_text("no json here") is None
