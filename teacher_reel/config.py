@@ -2,10 +2,14 @@
 
 import os
 from dataclasses import dataclass
+from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv()
+# Always read the .env in the project folder, whichever folder the app is started from.
+# utf-8-sig also handles files saved by Windows Notepad with a byte-order mark.
+ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
+load_dotenv(ENV_FILE, override=True, encoding="utf-8-sig")
 
 
 @dataclass(frozen=True)

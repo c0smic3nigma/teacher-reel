@@ -21,13 +21,13 @@ NORMAL_CHOICE = "Normal topic (normal card)"
 
 def _llm():
     if not SETTINGS.anthropic_api_key:
-        raise gr.Error("The Claude key is missing. Add ANTHROPIC_API_KEY in the Space settings.")
+        raise gr.Error("The Claude key is missing. Put it after ANTHROPIC_API_KEY= in the .env file in the project folder, save, then restart the app.")
     return ClaudeLLM(SETTINGS.anthropic_api_key, SETTINGS.claude_model)
 
 
 def _transcriber(path: str) -> SourceText:
     if not SETTINGS.elevenlabs_api_key:
-        raise gr.Error("The ElevenLabs key is missing. Add ELEVENLABS_API_KEY in the Space settings.")
+        raise gr.Error("The ElevenLabs key is missing. Put it after ELEVENLABS_API_KEY= in the .env file in the project folder, save, then restart the app.")
     return transcribe(path, SETTINGS.elevenlabs_api_key, SETTINGS.stt_model)
 
 
@@ -255,6 +255,10 @@ def build() -> gr.Blocks:
 demo = build()
 
 if __name__ == "__main__":
+    from teacher_reel.config import ENV_FILE
+
+    print(f"Keys file: {ENV_FILE} ({'found' if ENV_FILE.exists() else 'NOT FOUND'})")
+    print(f"Claude key: {'loaded' if SETTINGS.anthropic_api_key else 'MISSING'} · ElevenLabs key: {'loaded' if SETTINGS.elevenlabs_api_key else 'MISSING'}")
     password = os.getenv("APP_PASSWORD", "").strip()
     demo.queue(default_concurrency_limit=4).launch(
         # Hosting services such as Render tell the app which port to use.
