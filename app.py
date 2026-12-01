@@ -257,6 +257,9 @@ demo = build()
 if __name__ == "__main__":
     password = os.getenv("APP_PASSWORD", "").strip()
     demo.queue(default_concurrency_limit=4).launch(
+        # Hosting services such as Render tell the app which port to use.
+        server_name="0.0.0.0" if os.getenv("PORT") else None,
+        server_port=int(os.getenv("PORT", "7860")),
         theme=THEME,
         css=CSS,
         head=HEAD,

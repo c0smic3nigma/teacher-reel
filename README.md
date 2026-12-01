@@ -1,18 +1,6 @@
----
-title: Teacher-to-Reel
-emoji: 🎬
-colorFrom: yellow
-colorTo: gray
-sdk: gradio
-sdk_version: 6.32.0
-python_version: "3.11"
-app_file: app.py
-pinned: false
----
-
 # Teacher-to-Reel
 
-**Website:** opens from your Hugging Face Space (`huggingface.co/spaces/<your-username>/teacher-reel`). Every push to `main` on GitHub publishes it automatically.
+**Website:** hosted on Render (free plan, see `render.yaml`). Every push to `main` on GitHub publishes it automatically. To run it on your own computer: `pip install -r requirements.txt gradio` then `python app.py`.
 
 Turns a teacher's own explanation (voice in any language, notes, or a whiteboard photo) into a short English script for a faceless JEE reel. The script keeps the teacher's points, examples, tricks and order, and never adds its own.
 
