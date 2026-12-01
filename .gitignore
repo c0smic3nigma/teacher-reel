@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+out/
+*.mp3
+*.wav
+*.m4a
+.venv/
