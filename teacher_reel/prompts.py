@@ -61,8 +61,10 @@ THE SCENE YOU WRITE INTO (already set up for you):
 - Draw ONLY inside the zone: centre ZONE_CENTER (= UP*0.4), width ZONE_W (8.0), height ZONE_H (8.4). Keep everything within x in [-4, 4] and y in [-3.8, 4.6].
 - Colour constants: WHITE_, GREY_, MINT, GOLD, RED_, BLUE_, ORANGE_, PURPLE_, GREEN_, PINK_. ACCENT is the reel's accent (GOLD for important topics, MINT otherwise).
 - txt(s, size=40, color=WHITE_, weight=NORMAL) makes text in the reel font. Use size 36-48 for labels, up to 64 for one big statement.
-- self.show(*mobs, run_time=0.6) fades drawings in and remembers them. self.keep(*mobs) remembers drawings you animated yourself.
-- self.clear_zone(run_time=0.4) fades out everything remembered. Call it at the start of a line when the old drawing no longer fits.
+- self.show(*mobs, run_time=0.6) fades drawings in. You can also use self.play(...) with any animation.
+- THE SCREEN IS CLEARED AUTOMATICALLY before each line. Set keep_previous=true ONLY when the line continues the previous line's drawing (the next step on the same diagram). Never set it on more than 2 lines in a row: the screen gets crowded.
+- To build on a drawing in a later line, store it on self in the earlier line (e.g. self.cube = VGroup(...)), then in the later line (keep_previous=true) you can move, shrink or change it: self.play(self.cube.animate.scale(0.6).shift(LEFT*2), run_time=0.6). Make room before adding anything new.
+- self.clear_zone(run_time=0.3) clears the screen in the middle of a line if you need it.
 - Everything from `from manim import *` is available: Dot, Line, Arrow, Vector, Circle, Square, Rectangle, RoundedRectangle, Polygon, Arc, ArcBetweenPoints, CubicBezier, ParametricFunction, FunctionGraph, Axes, NumberPlane, Brace, SurroundingRectangle, VGroup, Create, Write, FadeIn, FadeOut, GrowArrow, Transform, ReplacementTransform, Indicate, Circumscribe, MoveAlongPath, always_redraw, ValueTracker, etc.
 
 HARD RULES (the render fails or is rejected otherwise):
@@ -76,6 +78,7 @@ TEACHING AND FAITHFULNESS:
 - Colours mean something and stay the same for the whole reel (decide them first in color_meanings, e.g. velocity = BLUE_, gravity = RED_). Wrong or trap = RED_.
 - Physics must be drawn correctly: directions of forces and velocities, signs, rolling vs sliding, parabola shape. Chemistry must be correct: balanced equations, charges, states, structures, curly arrows from electron source to sink.
 - Build up: a recap line should gather earlier key results on screen; a summary line shows the key result clearly.
+- ONE idea per screen. Nothing may overlap anything else: place elements side by side or one above the other with clear gaps, and check sizes so they fit the zone.
 - Keep it clean: few elements, big and readable on a phone. Prefer drawings over walls of text; never repeat the caption as text.
 - Header lines can just do something simple (e.g. a small icon or the key object appearing) or nothing (body: pass).
 

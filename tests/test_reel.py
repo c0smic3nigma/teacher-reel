@@ -34,10 +34,13 @@ def test_built_scene_is_valid_python():
                     lines=_lines(), parts=1, est_seconds=[3])
     voice = Voiceover(audio_path=Path("voice.mp3"), duration=3.0, timings=[LineTiming(1, 0, 1.3), LineTiming(2, 1.3, 3.0)])
     visuals = {"color_meanings": [], "lines": [
-        {"n": 1, "keywords": [{"word": "Hello", "color": "MINT"}], "code": "pass"},
-        {"n": 2, "keywords": [{"word": "not in line", "color": "RED_"}], "code": "self.show(txt('v = 0'), run_time=0.5)"},
+        {"n": 1, "keywords": [{"word": "Hello", "color": "MINT"}], "keep_previous": True, "code": "pass"},
+        {"n": 2, "keywords": [{"word": "not in line", "color": "RED_"}], "keep_previous": False, "code": "self.show(txt('v = 0'), run_time=0.5)"},
     ]}
     src = build_scene(script, script.lines, voice, visuals, skip={1})
     compile(src, "reel_scene.py", "exec")
     assert "def line_2" in src and "def line_1" not in src
+    import base64, json, re
+    data = json.loads(base64.b64decode(re.search(r'b64decode\("([^"]+)"\)', src).group(1)))
+    assert [l["keep_previous"] for l in data["lines"]] == [False, False]
     assert method_source(3, "x = 1\nself.wait(0.1)").startswith("    def line_3(self, dur):\n        x = 1")

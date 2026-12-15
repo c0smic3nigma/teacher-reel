@@ -63,8 +63,9 @@ def wrap(s, width=26):
 class Reel(Scene):
     def construct(self):
         self.add_sound(DATA["audio"])
-        self.zone_items = []
+        self.fixed = set()  # header, frame, badge: never cleared
         self._chrome()
+        self.fixed.update(self.mobjects)
         for line in DATA["lines"]:
             self._run_line(line)
         rest = DATA["duration"] + 0.8 - self.renderer.time
@@ -104,12 +105,19 @@ class Reel(Scene):
         group.move_to(DOWN * 6.15)
         return group
 
+    def zone_mobjects(self):
+        """Everything on screen that a line drew (not the header, frame or caption)."""
+        return [m for m in self.mobjects if m not in self.fixed and m is not getattr(self, "caption", None)]
+
     def _run_line(self, line):
         gap = line["start"] - self.renderer.time
         if gap > 0.05:
             self.wait(gap)
-        cap = self._caption(line)
-        self.add(cap)
+        self.caption = self._caption(line)
+        self.add(self.caption)
+        # Start each line on a clean zone, unless this line builds on the previous drawing.
+        if not line.get("keep_previous", False):
+            self.clear_zone(run_time=0.3)
         dur = max(0.6, line["end"] - self.renderer.time)
         fn = getattr(self, "line_%d" % line["n"], None)
         if fn is not None:
@@ -117,33 +125,41 @@ class Reel(Scene):
                 fn(dur)
             except Exception as exc:  # keep the reel going; the app asks Claude to fix this line
                 print("LINE_ERROR %d: %s: %s" % (line["n"], type(exc).__name__, exc), flush=True)
+        self._check_layout(line["n"])
         left = line["end"] - self.renderer.time
         if left > 0.05:
             self.wait(left)
         elif left < -0.3:
             print("LINE_OVERRUN %d: %.2fs" % (line["n"], -left), flush=True)
-        self.remove(cap)
+        self.remove(self.caption)
+
+    def _check_layout(self, n):
+        mobs = [m for m in self.zone_mobjects() if m.get_family() and getattr(m, "points", None) is not None]
+        if not mobs:
+            return
+        try:
+            g = VGroup(*mobs)
+            top, bottom, left, right = g.get_top()[1], g.get_bottom()[1], g.get_left()[0], g.get_right()[0]
+        except Exception:
+            return
+        if top > 4.9 or bottom < -4.3 or left < -4.15 or right > 4.15:
+            print("LINE_LAYOUT %d: drawing spans x %.1f..%.1f, y %.1f..%.1f; it must stay within x -4..4, y -3.8..4.6"
+                  % (n, left, right, bottom, top), flush=True)
 
     # ---------- helpers for line drawings ----------
     def show(self, *mobs, run_time=0.6):
-        """Fade in drawings and remember them, so clear_zone() can remove them later."""
-        self.zone_items.extend(mobs)
+        """Fade in drawings."""
         self.play(*[FadeIn(m) for m in mobs], run_time=run_time)
 
     def keep(self, *mobs):
-        """Remember drawings added with your own animations (e.g. Create)."""
-        self.zone_items.extend(mobs)
+        """Kept for older drawings; everything drawn is now tracked automatically."""
 
     def clear_zone(self, run_time=0.4):
-        on_screen = set()
-        for m in self.mobjects:
-            on_screen.update(m.get_family())
-        items = [m for m in self.zone_items if any(f in on_screen for f in m.get_family())]
+        """Fade out everything the lines have drawn so far."""
+        items = self.zone_mobjects()
         if items:
             self.play(*[FadeOut(m) for m in items], run_time=run_time)
-            for m in items:
-                self.remove(m, *m.get_family())
-        self.zone_items = []
+            self.remove(*items)
 
     # ---------- drawings for each line (written by Claude) ----------
 {line_methods}

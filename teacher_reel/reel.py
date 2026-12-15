@@ -46,9 +46,13 @@ VISUALS_SCHEMA = {
                             "required": ["word", "color"],
                         },
                     },
+                    "keep_previous": {
+                        "type": "boolean",
+                        "description": "true only if this line adds to the previous line's drawing (e.g. the next step on the same diagram). false = the screen is cleared first.",
+                    },
                     "code": {"type": "string", "description": "Body of `def line_<n>(self, dur):` (no def line, 4-space indents inside)."},
                 },
-                "required": ["n", "keywords", "code"],
+                "required": ["n", "keywords", "keep_previous", "code"],
             },
         },
     },
@@ -172,8 +176,9 @@ def build_scene(script: Script, lines: list[ScriptLine], voice: Voiceover, visua
             {
                 "n": l.n, "en": l.en, "start": timing[l.n].start, "end": timing[l.n].end,
                 "keywords": [k for k in vis.get(l.n, {}).get("keywords", []) if k["word"] in l.en],
+                "keep_previous": bool(vis.get(l.n, {}).get("keep_previous", False)) and i > 0,
             }
-            for l in lines
+            for i, l in enumerate(lines)
         ],
     }
     methods = "".join(
@@ -200,6 +205,8 @@ def runtime_problems(log: str) -> dict[int, list[str]]:
     out: dict[int, list[str]] = {}
     for m in re.finditer(r"LINE_ERROR (\d+): (.+)", log):
         out.setdefault(int(m.group(1)), []).append("crashed while rendering: " + m.group(2).strip()[:300])
+    for m in re.finditer(r"LINE_LAYOUT (\d+): (.+)", log):
+        out.setdefault(int(m.group(1)), []).append("goes outside the drawing area (" + m.group(2).strip() + ")")
     for m in re.finditer(r"LINE_OVERRUN (\d+): ([\d.]+)s", log):
         out.setdefault(int(m.group(1)), []).append(f"animations ran {m.group(2)} s too long; make them shorter")
     return out
