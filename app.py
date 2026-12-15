@@ -4,6 +4,7 @@ import html
 import json
 import os
 import shutil
+import sys
 from pathlib import Path
 
 import gradio as gr
@@ -288,10 +289,19 @@ if __name__ == "__main__":
     print(f"Keys file: {ENV_FILE} ({'found' if ENV_FILE.exists() else 'NOT FOUND'})")
     print(f"Claude key: {'loaded' if SETTINGS.anthropic_api_key else 'MISSING'} · ElevenLabs key: {'loaded' if SETTINGS.elevenlabs_api_key else 'MISSING'}")
     password = os.getenv("APP_PASSWORD", "").strip()
+    share = "--share" in sys.argv
+    if share and not password:
+        sys.exit(
+            "To share the website with others, first set a password: add a line APP_PASSWORD=yourpassword "
+            "to the .env file, save it, and run this again. (Without it, anyone with the link could use your API keys.)"
+        )
+    if share:
+        print("Creating a public link for teachers. It works while this window stays open (up to 1 week).")
     demo.queue(default_concurrency_limit=4).launch(
         # Hosting services such as Render tell the app which port to use.
         server_name="0.0.0.0" if os.getenv("PORT") else None,
         server_port=int(os.getenv("PORT", "7860")),
+        share=share,
         theme=THEME,
         css=CSS,
         head=HEAD,
