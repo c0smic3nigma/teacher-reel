@@ -240,24 +240,24 @@ def build() -> gr.Blocks:
         state = gr.State(None)
 
         gr.HTML('<div class="tr-hero"><h1>Teach your topic</h1>'
-                '<p>Any language is fine: Hindi, Marathi, English… Use one way or all three.</p>'
+                '<p>Pick the topic, then explain it in any language: Hindi, Marathi, English…</p>'
                 '<p>कोई भी भाषा चलेगी।</p></div>')
 
-        gr.HTML('<div class="tr-step">STEP 1 · YOUR EXPLANATION</div>')
-        audio = gr.Audio(sources=["microphone", "upload"], type="filepath", label="🎙 Speak · बोलकर समझाइए")
-        with gr.Row():
-            notes = gr.File(file_count="multiple", file_types=[".pdf", "image"], label="Upload notes · नोट्स डालिए")
-            photos = gr.File(file_count="multiple", file_types=["image"], label="Whiteboard photo · बोर्ड की फ़ोटो")
-        with gr.Accordion("Or type your explanation", open=False):
-            typed = gr.Textbox(lines=5, show_label=False, placeholder="Type in any language…")
-
-        gr.HTML('<div class="tr-step">STEP 2 · WHAT TOPIC IS IT?</div>')
+        gr.HTML('<div class="tr-step">STEP 1 · WHAT TOPIC IS IT?</div>')
         subject = gr.Radio(["Maths", "Physics", "Chemistry"], value="Physics", label="Subject")
         with gr.Row():
             chapter = gr.Textbox(label="Chapter", placeholder="e.g. Kinematics")
             subtopic = gr.Textbox(label="Topic", placeholder="e.g. Projectile motion: max height")
         importance = gr.Radio([GOLD_CHOICE, NORMAL_CHOICE], value=NORMAL_CHOICE,
                               label="Is this topic important for JEE? · क्या यह टॉपिक ज़रूरी है?")
+
+        gr.HTML('<div class="tr-step">STEP 2 · YOUR EXPLANATION</div>')
+        audio = gr.Audio(sources=["microphone", "upload"], type="filepath", label="🎙 Speak · बोलकर समझाइए")
+        with gr.Row():
+            notes = gr.File(file_count="multiple", file_types=[".pdf", "image"], label="Upload notes · नोट्स डालिए")
+            photos = gr.File(file_count="multiple", file_types=["image"], label="Whiteboard photo · बोर्ड की फ़ोटो")
+        with gr.Accordion("Or type your explanation", open=False):
+            typed = gr.Textbox(lines=5, show_label=False, placeholder="Type in any language…")
 
         make_btn = gr.Button("Make my script", variant="primary", elem_classes="tr-big")
 
